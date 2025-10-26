@@ -1,0 +1,168 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+<!-- URDF file for simulation in Gazebo-->
+
+<!--
+GAZEBO SIMULATION SETUP (robot.gazebo)
+This file defines materials, physics properties, and ROS 2 plugins
+required for Gazebo to simulate the mobile robot.
+-->
+
+<!-- ========================================================================= -->
+<!-- 1. GAZEBO MATERIALS (Visual Appearance) -->
+<!-- ========================================================================= -->
+
+<!-- Define visual appearance properties for the links inside Gazebo -->
+<!-- Friction coefficients (mu1 and mu2) for traction -->
+
+<gazebo reference="body_link">
+    <material>Gazebo/Yellow</material>
+    <mu1>0.2</mu1>
+    <mu2>0.2</mu2>
+</gazebo>
+
+<gazebo reference="left_wheel_link">
+    <material>Gazebo/Black</material>
+    <mu1>0.2</mu1>
+    <mu2>0.2</mu2>
+</gazebo>
+
+<gazebo reference="right_wheel_link">
+    <material>Gazebo/Black</material>
+    <mu1>0.2</mu1>
+    <mu2>0.2</mu2>
+</gazebo>
+
+<gazebo reference="caster_wheel_link">
+    <material>Gazebo/Gray</material>
+    <!-- Low friction for the passive caster wheel -->
+    <mu1>0.000001</mu1>
+    <mu2>0.000001</mu2>
+</gazebo>
+
+<gazebo reference="lidar_link">
+    <material>Gazebo/Blue</material>
+</gazebo>
+
+
+<!-- ========================================================================= -->
+<!-- 2. SIMULATION PLUGINS -->
+<!-- ========================================================================= -->
+
+<!-- Differential Drive Controller Plugin -->
+<!-- Converts /cmd_vel into wheel torques, and publishes /odom -->
+<gazebo>
+<plugin filename="gz-sim-diff-drive-system" name="gz::sim::systems::DiffDrive">
+
+    <!-- Wheels -->
+        <left_joint>left_wheel_joint</left_joint>
+        <right_joint>right_wheel_joint</right_joint>
+
+    <!-- Kinematics Properties -->
+    <!-- Wheel separation is the distance between the two wheel centers (2 * s4) -->
+        <wheel_separation>${2 * s4}</wheel_separation>
+        <wheel_diameter>${2*wheel_radius}</wheel_diameter>
+
+    <!-- Limits -->
+        <max_linear_acceleration>10</max_linear_acceleration>
+
+    <!-- Topic, Frame, and Odometry Settings -->
+    <topic>cmd_vel</topic> <!-- Command Velocity -->
+    <tf_topic>/tf</tf_topic>
+    <odom_topic>odom</odom_topic>
+    <frame_id>odom</frame_id>
+    <child_frame_id>base_footprint</child_frame_id>
+    <odom_publisher_frequency>30</odom_publisher_frequency>
+        
+</plugin>
+
+
+<!-- Joint State Publisher -->
+<plugin filename="gz-sim-joint-state-publisher-system" name="gz::sim::systems::JointStatePublisher">
+    <topic>joint_states</topic>
+    <joint_name>left_wheel_joint</joint_name>
+    <joint_name>right_wheel_joint</joint_name>
+</plugin>
+
+</gazebo>
+
+
+<gazebo>
+  <plugin
+    filename="gz-sim-pose-publisher-system"
+    name="gz::sim::systems::PosePublisher">
+    <publish_link_pose>true</publish_link_pose>
+    <publish_visual_pose>true</publish_visual_pose>
+    <publish_collision_pose>false</publish_collision_pose>
+    <publish_model_pose>true</publish_model_pose>
+    <publish_sensor_pose>true</publish_sensor_pose>
+    <publish_nested_model_pose>false</publish_nested_model_pose>
+    <use_pose_vector_msg>true</use_pose_vector_msg>
+    <update_frequency>10</update_frequency>
+    <static_publisher>false</static_publisher>
+  </plugin>
+</gazebo>
+
+
+
+
+
+<gazebo>
+<plugin filename="gz-sim-odometry-publisher-system" name="gz::sim::systems::OdometryPublisher">
+    <odom_frame>odom</odom_frame>
+    <robot_base_frame>base_link</robot_base_frame>
+    <odom_publish_frequency>50</odom_publish_frequency>
+    <odom_topic>odom1</odom_topic>
+    <odom_covariance_topic>odom1_with_covariance</odom_covariance_topic>
+    <tf_topic>odom1_tf</tf_topic>
+</plugin>
+</gazebo>
+
+
+
+
+<!-- LIDAR Sensor Plugin (Ray Sensor) -->
+<!-- Simulates the laser scanner mounted on the lidar_link -->
+<gazebo>
+    <!-- Use the Sensor system if you are running Gazebo Garden or later -->
+    <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors">
+        <render_engine>ogre2</render_engine>
+    </plugin>
+</gazebo>
+
+<gazebo reference="lidar_link">
+    <!-- The actual sensor definition goes here -->
+    <sensor type="gpu_lidar" name="lidar_sensor">
+        <pose relative_to='lidar_link'>0 0 0 0 0 0</pose>
+        <topic>scan</topic>
+        <update_rate>1</update_rate> <!-- update rate in Hz-->
+
+        <lidar>
+            <scan>
+                <horizontal>
+                    <samples>720</samples>
+                    <resolution>1</resolution>
+                    <min_angle>-3.14</min_angle>   <!-- covering 360 degrees -->
+                    <max_angle>3.14</max_angle>
+                </horizontal>
+            </scan>
+
+            <range>
+                <min>0.002</min>  <!-- range from 0.002 to 12 meter -->
+                <max>12.0</max>
+                <resolution>0.005</resolution>
+            </range>
+
+            <noise>
+                <type>gaussian</type> <!-- adding noise for simulating real environment -->
+                <mean>0.0</mean>
+                <stddev>0.001</stddev>
+            </noise>
+
+        </lidar>
+        <always_on>1</always_on>
+        <visualize>1</visualize>
+    </sensor>
+</gazebo>
+
+</robot>
